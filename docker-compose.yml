@@ -1,0 +1,46 @@
+version: "3.9"
+
+services:
+
+  nginx:
+    image: nginx:alpine
+    container_name: nginx
+    restart: always
+    ports:
+      - "8000:80"
+    volumes:
+      - ./nginx:/etc/nginx/conf.d
+    depends_on:
+      - symfony
+      - koa
+      - django
+
+  symfony:
+    image: webdevops/php-nginx:8.2
+    container_name: symfony
+    restart: always
+    ports:
+      - "8003:80"  # Не нужен для прокси, только для прямого доступа
+    volumes:
+      - ./php-app:/app
+    environment:
+      WEB_DOCUMENT_ROOT: /app/public
+
+  koa:
+    image: node:alpine
+    container_name: koa
+    working_dir: /home/app
+    volumes:
+      - ./node-app:/home/app
+    command: >
+      sh -c "npm install && node src/index.js"
+
+  django:
+    image: python:3.12
+    container_name: django
+    working_dir: /app
+    volumes:
+      - ./python-app:/app
+    command: >
+      sh -c "pip install -r requirements.txt &&
+            python manage.py runserver 0.0.0.0:8000"
